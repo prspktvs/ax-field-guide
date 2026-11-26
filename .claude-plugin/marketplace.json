@@ -1,0 +1,15 @@
+{
+  "name": "spektiv",
+  "owner": {
+    "name": "Spektiv",
+    "url": "https://spektiv.io"
+  },
+  "description": "Plugins from Spektiv for designing interfaces that AI agents use.",
+  "plugins": [
+    {
+      "name": "ax-field-guide",
+      "source": "./",
+      "description": "Design and review tools, APIs and MCP servers for AI agents against the AX Field Guide's 15 heuristics. Adds the ax-tool-design skill and the read-only Field Guide MCP server."
+    }
+  ]
+}

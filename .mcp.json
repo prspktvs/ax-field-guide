@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "ax-field-guide": {
+      "type": "http",
+      "url": "https://spektiv.io/mcp/field-guide"
+    }
+  }
+}

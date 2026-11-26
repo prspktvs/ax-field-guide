@@ -1,0 +1,13 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "AX Field Guide",
+  "description": "Designing for Agents: 15 design heuristics and a 55-term lexicon for interfaces AI agents use: tools, APIs and MCP servers. Each heuristic has a fix, a review checklist and how it maps to the MCP spec.",
+  "folders": [
+    "guide",
+    "skills"
+  ],
+  "rules": [
+    "Cite heuristics by code and name, e.g. H-02 Affirmative Null Observations, and link the spektiv.io/field-guide page.",
+    "Use the checklist in each heuristic when reviewing an MCP tool, schema or response."
+  ]
+}
