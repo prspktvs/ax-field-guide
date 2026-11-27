@@ -94,6 +94,7 @@ The [lexicon](guide/lexicon/) names what these heuristics fight: [token gravity]
 | `skills/ax-tool-design/` | The review skill and its checklists |
 | `.claude-plugin/`, `.mcp.json` | Claude Code plugin and marketplace |
 | `server.json` | MCP Registry entry |
+| `gemini-extension.json` | Gemini CLI extension (MCP server + skill) |
 
 This repo is generated from the Guide's source on every release. To suggest a change, open an issue.
 

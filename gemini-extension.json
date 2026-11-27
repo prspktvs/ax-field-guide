@@ -1,0 +1,11 @@
+{
+  "name": "ax-field-guide",
+  "version": "1.0.0",
+  "description": "Design and review tools, APIs and MCP servers for AI agents with the AX Field Guide: 15 heuristics, 55 terms, review checklists. Adds the Field Guide MCP server and the ax-tool-design skill.",
+  "mcpServers": {
+    "ax-field-guide": {
+      "httpUrl": "https://spektiv.io/mcp/field-guide",
+      "timeout": 30000
+    }
+  }
+}
