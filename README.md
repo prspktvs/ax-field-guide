@@ -37,6 +37,8 @@ claude mcp add --transport http ax-field-guide https://spektiv.io/mcp/field-guid
 Tools: `ax_overview`, `ax_search`, `ax_get` (depth card, summary or full) and `ax_traverse`, all read-only,
 plus `submit_feedback` to send a note to the authors. Entries have short handles: H-01 to H-15, L-01 to L-55. The
 server also offers the review skill over the MCP Skills extension, at `skill://ax-tool-design/SKILL.md`.
+In hosts that support MCP Apps (Claude, VS Code Copilot and others), `ax_get` opens an interactive viewer:
+the entry's emblem and law, a review checklist you can tick and copy as Markdown, and its trade-offs.
 
 **What the MCP server receives:** your agent's tool calls (the entry it asks for, its search text, or feedback you choose to send, which goes to the authors as a chat message). It keeps a
 usage log of the method, tool name, entry handle (e.g. H-02), client software name and latency. It never logs
