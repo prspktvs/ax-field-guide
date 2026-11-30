@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.spektiv/ax-field-guide",
   "title": "AX Field Guide",
-  "description": "15 design heuristics and a 55-term lexicon for tools, APIs and MCP servers that AI agents use.",
-  "version": "1.0.0",
+  "description": "16 design heuristics and a 63-term lexicon for tools, APIs and MCP servers that AI agents use.",
+  "version": "1.1.0",
   "websiteUrl": "https://spektiv.io/field-guide",
   "repository": {
     "url": "https://github.com/prspktvs/ax-field-guide",

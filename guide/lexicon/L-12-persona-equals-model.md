@@ -25,6 +25,8 @@ Changing models changes your user. Teams often prototype on the largest model an
 
 ## What to do about it
 
+Change the interface before you add inference. In a Research diary test of tool search, a small local model added to filter results kept exactly the needed tools on 0.74–0.76 of queries, at seconds per search on cloud CPUs. Splitting the request into one query per operation let a free rule reach 0.84, with no added latency.
+
 H-05 Align with Interface Priors sticks to conventions most models learned in pretraining, the common ground across personas. H-07 Local Handles & Progressive Disclosure replaces long IDs with short handles and keeps tool catalogs small, which helps smaller models most. H-10 Poka-Yoke Boundaries catches malformed arguments inside the call, where any model can recover from them in one turn.
 
 ## Related

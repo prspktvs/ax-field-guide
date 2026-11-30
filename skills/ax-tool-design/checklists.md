@@ -58,8 +58,8 @@ Phase: explore · Full article: https://spektiv.io/field-guide/heuristics/affirm
   - Check: Call the tool with only its required arguments. Every default in the implementation (date window, status, project, page size) should appear in the response.
 - [ ] Make a failed search look different from an empty one.
   - Check: In a test environment, force the backend to fail (bad credentials or a timeout). The response must report an error status and a reason, never a successful empty result.
-- [ ] When nothing matches, point to where the answer might be: matches excluded by scope, the nearest match, or the exact call that widens the search.
-  - Check: Create a record just outside the default scope, then search for it with defaults. The response should mention the excluded match or give a call that finds it.
+- [ ] When nothing matches, or nothing matches well, say so and point to where the answer might be: matches excluded by scope, the nearest match, or the exact call that widens the search.
+  - Check: Create a record just outside the default scope, then search for it with defaults. The response should mention the excluded match or give a call that finds it. On ranked search, send a query nothing fits: the list may be full, but the response should flag the match as weak and name the next move.
 - [ ] Make every write report its post-state: how many records changed, and their new values or IDs.
   - Check: Update a record using an ID that does not exist. The response should say zero records changed or name the missing ID, never a bare success.
 - [ ] Use the same response shape for zero results as for many.
@@ -106,6 +106,7 @@ Phase: explore · Full article: https://spektiv.io/field-guide/heuristics/token-
 - Pulls against H-02 Affirmative Null Observations: Treat scope as signal, never as chrome. Keep the echo compact, one line with the filters and window, and spend the token savings from grouping and omitting on that line. Scope is short, and it is the part the agent can't reconstruct on its own.
 - Pulls against H-01 Continuous State Anchoring: Keep the anchor small and send it once per response, never once per record. Better still, send only what changed since the last call. A three-line header that is always current is worth its cost. A full state dump on every call is not.
 - Works with H-07 Local Handles & Progressive Disclosure: Together they give the agent a small first look and a cheap second look. The tool can cut hard by default, because nothing it cuts is more than one call away.
+- Pulls against H-08 Compositional Accelerators: Count trips first, then tokens. A change that saves tokens but adds calls per task is a regression, so cut what the next decision doesn't need and keep what it does. Tokens matter again once data grows: past a page or two, filter and compute on the server instead of returning the rows.
 
 ## H-04 Freshness & Context Half-Life
 
@@ -200,8 +201,10 @@ Phase: explore · Full article: https://spektiv.io/field-guide/heuristics/determ
   - Check: On each list tool, request a page smaller than the data set, then pass `next_cursor` back as `cursor` until `has_more` is false. Every tool should work with the same loop and no tool-specific code.
 - [ ] Always state whether more data exists. Never let a missing key mean "done."
   - Check: Query a list tool where the result exactly fills one page. The response must say `has_more: false` (or `true`) explicitly.
-- [ ] Mark every truncation in the same field, saying what was cut and how to get the rest.
-  - Check: Request a record with a field longer than the tool's limit, and a list longer than its cap. Both responses should carry a non-null `truncated` value with a follow-up call.
+- [ ] Mark every cut in the same field, in every layer between the source and the agent (tool, gateway, overlay, SDK helpers), saying what was cut and how to get the rest. Never pass on upstream metadata that contradicts what is shown.
+  - Check: List every cap in the pipeline with what the agent sees when it applies. Each should set a non-null `truncated` with a follow-up call, and no cut list should carry `has_more: false` or a total that hides the cut.
+- [ ] Honor the caller's explicit `limit` up to a stated size budget. To fit the budget, drop bulky fields before items and name them, and say when a cap overrode the limit.
+  - Check: Call a list tool with `limit: 100` on 20 oversized items. It should return all 20, a `truncated.fields` list and one call for the dropped fields. Then exceed the item cap: the response should say the cap overrode the limit.
 - [ ] Give each entity one ID key everywhere, in outputs and inputs.
   - Check: Search all tool schemas for the entity name (`contact`, `account`). Every ID key should match `<entity>_id` or `<entity>_ids`, with no camelCase or bare `id` variants.
 - [ ] Use one casing convention and one timestamp format across all tools.
@@ -264,14 +267,14 @@ Phase: act · Full article: https://spektiv.io/field-guide/heuristics/compositio
 
 **Checklist**
 
-- [ ] Accept filters on every field the agent is expected to reason about, including date and number ranges.
-  - Check: Pick a realistic question for the tool, such as "items changed in the last week." Answer it with one call. If you need a second call only to discard results, a filter is missing.
-- [ ] Let the caller choose which fields come back.
-  - Check: Call the tool asking for two fields. The response should contain those fields plus the identifiers, and its size should drop accordingly.
-- [ ] Offer a batch form for every single-record read: one call, many IDs.
-  - Check: Fetch ten records in one call, including one ID that does not exist. You should get nine records and an explicit `not_found` entry for the tenth.
-- [ ] Compute counts, sums and groupings on the server and return them as fields.
-  - Check: Ask for a total and compare it with the same total from your database or warehouse. They should match exactly, with no arithmetic left to the agent.
+- [ ] Accept filters on every field the agent is expected to reason about, including date and number ranges, and report how many items matched out of how many were scanned.
+  - Check: Pick a realistic question for the tool, such as "items changed in the last week." Answer it with one call that reports `matched` and `scanned` counts. If you need a second call only to discard results, a filter is missing.
+- [ ] Let the caller choose which fields come back, and name any requested field that matched nothing.
+  - Check: Call the tool asking for two fields. The response should contain those fields plus the identifiers, and its size should drop accordingly. Then ask for a field the items don't have: the response should name it, never return a list of empty objects.
+- [ ] Offer a batch form for every single-record read, and one batch envelope that runs several independent calls, of any tools, in one trip, with a result or error per item.
+  - Check: Fetch ten records in one call, including one ID that does not exist: you should get nine records and an explicit `not_found` for the tenth. Then batch reads from two different tools, one with a missing ID. You should get one `ok` and one `not_found`, in order.
+- [ ] Keep aggregation out of the model's context: compute counts, sums and groupings on the server or in a sandboxed script, and return them as fields.
+  - Check: Ask for a total and compare it with the same total from your database or warehouse. They should match exactly. Then run the same aggregation at 20, 100 and 200 items: success and cost should stay flat.
 - [ ] Cap result size and say so whenever the cap applies.
   - Check: Run a query that matches more rows than the cap. The response should report the total, the number returned, `truncated: true`, and how to fetch the rest.
 - [ ] Keep composed tools read-only, or give batch writes a dry run.
@@ -281,7 +284,7 @@ Phase: act · Full article: https://spektiv.io/field-guide/heuristics/compositio
 
 - Pulls against H-10 Poka-Yoke Boundaries: Prefer a structured query grammar (named fields, typed ranges, an enum of aggregations) that the tool can validate synchronously and reject with a precise error. Offer raw SQL only on read-only replicas, with a timeout and a row cap, and echo the parsed query back so the agent can check what actually ran.
 - Pulls against H-12 Cheap Speculation & Declared Blast Radius: Batch reads freely. Give every batch write a dry run that returns the match count and a sample, declare it as destructive in the tool annotations, and require an explicit confirmation when the count crosses a threshold. Speed for reads, deliberate friction for writes.
-- Works with H-03 Token Hygiene & High Observation Yield: Fewer calls and smaller responses compound. The agent reads less on each turn and also has fewer turns in which to re-read everything, so the context stays small enough that compaction never has to guess.
+- Works with H-03 Token Hygiene & High Observation Yield: Count trips first, then tokens. A change that saves tokens but adds calls per task is a regression, and a batch counts as one call. In that order, fewer calls and smaller responses compound: the agent reads less on each turn and has fewer turns in which to re-read everything, so compaction never has to guess.
 
 ## H-09 Executable, Just-in-Time Micro-Docs
 
@@ -318,6 +321,43 @@ Phase: orient · Full article: https://spektiv.io/field-guide/heuristics/jit-mic
 - Pulls against H-03 Token Hygiene & High Observation Yield: Add an example only where the arguments aren't obvious from their names and types. A `get_flag(flag)` needs none. Keep each one to a single call for the most common task, and move everything else behind the pull. One 60-token example is still far cheaper than a 5,300-token wiki.
 - Works with H-05 Align with Interface Priors: Make the call look like something the model has seen a thousand times, then document only the part that is truly yours. The best micro-doc is a one-line example for a tool that is already almost obvious.
 - Works with H-11 Errors as Steering Prompts: The description carries the canonical example, and the error repeats the relevant part of it when the agent strays. Between the two, the agent is never more than one turn from a valid call, and neither one needs the wiki.
+- Pulls against H-10 Poka-Yoke Boundaries: Ask what the shape means. Reject a legacy shape whose meaning changed, like the old top-level `percentage` that now applies to every region. Read a shape that is only misplaced and has one meaning, run it, and say how it was read.
+
+## H-16 Calibrated Discovery
+
+**Law.** Let agents search for each operation separately, and say how well each result fits, including when nothing does, so they stop hunting for tools that don't exist.
+Phase: explore · Full article: https://spektiv.io/field-guide/heuristics/calibrated-discovery
+
+**Signs in traces**
+
+- **Search streaks.** Three or more discovery calls in a row with no other tool called in between.
+- **Guessed tool names.** Search queries that look like identifiers (`get_weather`, `fetchForecast`) after natural-language queries failed.
+- **Late unmet-need reports.** Count the searches before each `report_unmet_need` call. Anything above one is time the user waited for nothing.
+- **Half-done compound tasks.** Requests with "and" or "then" where the agent called only tools for the first operation, or told the user part of the task is impossible.
+- **Flags followed by more searches.** If agents keep searching after a weak flag, check the earlier tool responses for something that convinced them the tool exists.
+
+**Checklist**
+
+- [ ] Accept a list of queries, one per operation, and return the results grouped per query.
+  - Check: Send `{"queries": ["cancel a subscription", "refund an invoice"]}`. The response should contain two groups, each with its best tool first.
+- [ ] Show one copy-ready example of a split request in the tool description.
+  - Check: Give a fresh agent only the tool definition and a two-step request. It should send two queries, one per operation, not a list of synonyms.
+- [ ] Cut each group at a score gap and report `shown`, `total_matches` and the call that returns the rest.
+  - Check: Run a narrow query. The response should hold a few hits plus the counts and a working call for the remainder.
+- [ ] Flag weak matches from a signal calibrated on known no-tool queries, such as raw embedding similarity, never a rank-fused score.
+  - Check: Run a labelled set of queries no tool can answer and a set that tools can. The flag should fire on most of the first set and almost none of the second.
+- [ ] Store the weak-match threshold per embedding model and recalibrate it when the model changes.
+  - Check: Look up where the threshold lives. It should be keyed to the embedder, with the date and data set it was calibrated on.
+- [ ] On a weak match, name the call that reports an unmet need and ask the agent to stop searching.
+  - Check: Search a payments tool index for "weather forecast". The response should say `match: "weak"` and name the report call.
+- [ ] Show near-tie notes only when tools differ by scope, such as user, organization or repository.
+  - Check: Search for a list-and-get pair of the same resource. No tie note should appear.
+
+**Trade-offs**
+
+- Pulls against H-03 Token Hygiene & High Observation Yield: Let the adaptive cut pay for them. Stopping at the score gap removes far more tokens than the new fields add. Send the hint and exit only on weak matches, where they replace whole rounds of searching.
+- Works with H-02 Affirmative Null Observations: Treat "nothing fits well" as an empty result with the same duties: state it as a field, say what was searched, and name the next move. The agent then handles a missing tool the way it handles a missing record.
+- Works with H-09 Executable, Just-in-Time Micro-Docs: Ship the split together with a copy-ready example of it. The interface change only pays off when the description shows it.
 
 ## H-10 Poka-Yoke Boundaries
 
@@ -348,12 +388,15 @@ Phase: act · Full article: https://spektiv.io/field-guide/heuristics/poka-yoke-
   - Check: Trigger a validation error, then inspect the target system. Nothing should have changed, and the response should say so.
 - [ ] Encode the rule in the schema as well: a format, a pattern or a separate required field, plus a description with one valid example.
   - Check: Read the tool definition the agent sees. A new engineer should be able to write a valid value from it without reading the code.
+- [ ] Read an argument shape that has exactly one reading, run it, and say how it was read. Reject shapes with more than one reading.
+  - Check: Send a call with the tool name nested inside `arguments`. It should run, and the response should note the correction. Then send a shape that fits two calls: it should fail with the corrected call in the error.
 
 **Trade-offs**
 
 - Pulls against H-08 Compositional Accelerators: Validate every row before running any of them, and return all failures at once, each with its row index and reason. Default to all-or-nothing, and offer an explicit `partial: true` for callers who want the valid rows to go ahead.
 - Pulls against H-05 Align with Interface Priors: Accept every format that is unambiguous, including `Z`, numeric offsets and a separate `time_zone` field. Reject only what is ambiguous, and put one valid example in the parameter description, so the first attempt is usually right.
 - Works with H-11 Errors as Steering Prompts: Together they turn a mistake into a one-turn detour. The agent is stopped before anything depends on the error, and the rejection hands it the corrected call.
+- Pulls against H-09 Executable, Just-in-Time Micro-Docs: Ask what the shape means. Reject a legacy shape whose meaning changed, such as an old field that still runs but now does something else. Read a shape that is only misplaced and has one meaning, run it, and say how it was read.
 
 ## H-11 Errors as Steering Prompts
 
@@ -414,17 +457,19 @@ Phase: act · Full article: https://spektiv.io/field-guide/heuristics/speculatio
   - Check: Call it with `dry_run=true` on a test resource. Nothing should change, and the response should name the affected resources, their dependencies, and `reversible: true` or `false`.
 - [ ] Require the real destructive call to reference a recent dry-run, for example with a short-lived confirm token.
   - Check: Call the destructive tool without a token, then with an expired one. Both should be refused with a message that says to run the dry-run first.
-- [ ] Remove human approval from read-only tools.
-  - Check: Run a session that only reads. It should finish without a single approval prompt.
+- [ ] Remove human approval and dry runs from read-only tools and steps.
+  - Check: Run a session that only reads. It should finish without a single approval prompt or dry run. Then run a script that mixes reads and writes: each upstream read should happen once.
 - [ ] Show the dry-run result in the approval prompt for destructive calls.
   - Check: Trigger an approval for a delete. The prompt should show what would be lost and whether it can be undone, not just the tool name and raw arguments.
 - [ ] Prefer reversible versions of destructive actions where possible: soft delete, recycle bin, automatic snapshot.
   - Check: Delete a test resource, then try to restore it within the retention window. If restore works, consider relaxing the gate.
+- [ ] State the ambiguity rule where the agent reads it: reads may assume but must say what they assumed, and writes must ask first.
+  - Check: Give the agent an ambiguous read, then an ambiguous write. The read's answer should name its assumption, and no write call should run before the agent asks.
 
 **Trade-offs**
 
 - Pulls against H-08 Compositional Accelerators: Batch freely for reads and reversible writes. For destructive batches, the dry-run must list every item with its own risk flags, and the confirm token should cover exactly that list. The human approves one batch, but sees each item that would go.
-- Pulls against H-03 Token Hygiene & High Observation Yield: Keep previews compact: affected resources, dependencies, reversibility and the token, nothing else. Skip the dry-run step for actions that are both reversible and cheap, where the undo is the preview.
+- Pulls against H-03 Token Hygiene & High Observation Yield: Keep previews compact: affected resources, dependencies, reversibility and the token, nothing else. Dry-run only the write steps: a read-only script needs no dry run, and a mixed script should not re-run its reads. Skip the dry-run step for actions that are both reversible and cheap, where the undo is the preview.
 - Works with H-10 Poka-Yoke Boundaries: The tool itself enforces the safe sequence, so safety doesn't depend on the agent remembering a rule or the human reading carefully. The gate becomes structural instead of procedural.
 
 ## H-13 Explicit Trust Boundaries
@@ -512,8 +557,8 @@ Phase: verify · Full article: https://spektiv.io/field-guide/heuristics/tempora
 
 **Checklist**
 
-- [ ] Show elapsed turns and remaining budget to the agent on every turn.
-  - Check: Open any trace at turn 10. The agent's context on that turn should contain the turn count and budget left. A dashboard that only humans see doesn't count.
+- [ ] State the budget at the start, in the unit that ends the session (calls, turns, tokens or time), then show what remains on every turn.
+  - Check: Open any trace. The first turn should name the budget and its unit, and turn 10 should show what is left. A batch call should move the meter by one, and the meter should say so. A dashboard that only humans see doesn't count.
 - [ ] Count consecutive identical results and report the streak in the response.
   - Check: Call the test tool three times with no edits in between. The third response should include a streak count of 3.
 - [ ] Say whether anything changed since the last identical call, and that rerunning won't help when nothing did.

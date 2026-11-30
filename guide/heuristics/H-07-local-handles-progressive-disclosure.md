@@ -142,7 +142,7 @@ The same idea applies to the tool catalog. People don't learn _every_ menu in an
 }
 `
 
-That response is about 120 tokens, standing in for roughly _18,000_. The `for` field tells the agent which toolset matches its task, and `tokens` tells it what pulling in the details will cost. The Guide calls this the difference between push and pull context: pushing everything into the window upfront, or letting the agent pull what it needs when it needs it. Some agent hosts already do the pull side for you, searching a large tool catalog and loading only the definitions that match the task. A server can offer the same deal itself, with a discovery tool like `describe_toolset` that returns a toolset's schemas _only when asked_.
+That response is about 120 tokens, standing in for roughly _18,000_. The `for` field tells the agent which toolset matches its task, and `tokens` tells it what pulling in the details will cost. The Guide calls this the difference between push and pull context: pushing everything into the window upfront, or letting the agent pull what it needs when it needs it. Some agent hosts already do the pull side for you, searching a large tool catalog and loading only the definitions that match the task. A server can offer the same deal itself, with a discovery tool like `describe_toolset` that returns a toolset's schemas _only when asked_. Once tools are found by search instead of listed, the search becomes the agent's map of what exists. What it should return, including how it says that nothing fits, is the subject of H-16 Calibrated Discovery.
 
 The pattern across other tools:
 

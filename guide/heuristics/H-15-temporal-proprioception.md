@@ -99,6 +99,10 @@ Pin 2 separates two very different situations: _"I changed the code and it still
 
 Pin 3 is the clock. Turn 6 of 40 tells the agent it still has room to think. The same block at turn 34 tells it to wrap up or report. This is the session-level twin of H-01 Continuous State Anchoring, which keeps the environment's live state in view. Pin 4 then rules out the move the agent was about to make and offers two that work.
 
+The clock should start before the first call, in the unit that actually ends the session. If the harness stops at 40 tool calls, tell the agent _40 calls_ at the start. If a batch of reads counts as one call against the limit, say that too. When the unit is calls, the Guide calls the count a trip count: the tool calls an agent issues per task, with a batch counted as one.
+
+The evidence for announcing it up front is thin but pointed. In a Research diary test on an MCP gateway, one sentence telling the agent its budget cut baseline calls from 12 to 4, from 8 to 1 and from 7 to 3 on three tasks, with one run each. That is a direction, not a rate, and the per-turn meter wasn't part of the test.
+
 ### The verification gate
 
 Proprioception stops the loop. It doesn't stop the _skip_. For that, the finish tool has to check the work before accepting the claim. Here is what `complete_task` should return when the agent tries the skip from the hook:
@@ -177,7 +181,7 @@ To find the same failures in your own logs, look for these signals:
 
 Run these against your harness and your finish tool. Each check takes a scratch repository and a few minutes, and the list pastes into a pull request template for agent infrastructure.
 
-- [ ] Show elapsed turns and remaining budget to the agent on every turn. Check: Open any trace at turn 10. The agent's context on that turn should contain the turn count and budget left. A dashboard that only humans see doesn't count.
+- [ ] State the budget at the start, in the unit that ends the session (calls, turns, tokens or time), then show what remains on every turn. Check: Open any trace. The first turn should name the budget and its unit, and turn 10 should show what is left. A batch call should move the meter by one, and the meter should say so. A dashboard that only humans see doesn't count.
 - [ ] Count consecutive identical results and report the streak in the response. Check: Call the test tool three times with no edits in between. The third response should include a streak count of 3.
 - [ ] Say whether anything changed since the last identical call, and that rerunning won't help when nothing did. Check: In the same run, look for a field such as `code_changed_since_last_run: false` and a hint that names another move.
 - [ ] Warn the agent before the budget runs out, with a choice to wrap up or report. Check: Set the turn budget to 10 and start a task. By turn 8 the agent should be told it has 2 turns left.
@@ -197,7 +201,7 @@ Model size changes how the failure looks. Every model is exposed to it, though. 
 
 ## Terms from this page
 
-Terms: Thrash & Loop Traps, Temporal Proprioception, Silent Corner-Cutting, Supervisory UX, Trajectory Map, Persona = Model
+Terms: Thrash & Loop Traps, Temporal Proprioception, Silent Corner-Cutting, Supervisory UX, Trip Count, Trajectory Map, Persona = Model
 
 ---
 

@@ -122,6 +122,10 @@ Most preventable mistakes come from a few shapes of argument. The lenient versio
 
 A rule of thumb for which checks to write first: list the defaults your tool applies when an argument is missing or vague. Each one is a decision the tool makes on the agent's behalf. Either make it explicit in the response, or refuse to make it.
 
+Strictness stops where the meaning is certain. An agent that nests the tool name inside `arguments`, instead of beside it, has still said exactly which call it wants. Rejecting that call costs a turn and teaches little, because a model with the habit tends to repeat it. The better move is to read the shape, run the call, and say in the response how it was read, so the agent's picture of what ran stays true. The rule cuts the other way too: a shape that could mean two different calls is rejected, with the corrected call in the error.
+
+In a Research diary test on an MCP gateway, a lighter model sent that nested shape in 4 of 41 early attempts, and every one ran out of its call budget. With the shape read instead of refused, failures where bad arguments ran into the budget fell from 9 in the baseline runs to 0. That change shipped in a bundle with three others, so its own share isn't measured. The run also didn't record whether the response announced the correction. The _say how it was read_ part rests on this heuristic's own rule against silent defaults.
+
 ## In MCP terms
 
 In an MCP server, the boundary has two sides: the `inputSchema` the agent reads before it calls `create_meeting`, and the result it gets back when the call is refused. The spec is clear that the refusal belongs in the _result_.
@@ -180,6 +184,7 @@ Run these against every tool that takes structured arguments, starting with the 
 - [ ] Make every rejection state the rule, the received value and the accepted forms. Check: Trigger any validation error. The response should contain the field name, the value received and one valid example.
 - [ ] Say explicitly that a rejected call had no side effects. Check: Trigger a validation error, then inspect the target system. Nothing should have changed, and the response should say so.
 - [ ] Encode the rule in the schema as well: a format, a pattern or a separate required field, plus a description with one valid example. Check: Read the tool definition the agent sees. A new engineer should be able to write a valid value from it without reading the code.
+- [ ] Read an argument shape that has exactly one reading, run it, and say how it was read. Reject shapes with more than one reading. Check: Send a call with the tool name nested inside `arguments`. It should run, and the response should note the correction. Then send a shape that fits two calls: it should fail with the corrected call in the error.
 
 ## When laws collide
 
@@ -188,6 +193,7 @@ Strict boundaries add rejections, and every rejection costs a turn. That pulls a
 - Pulls against H-08 Compositional Accelerators. Compositional Accelerators asks for batch calls, such as booking 40 meetings in one request. Strict validation can make one bad row reject the whole batch, and an agent that fixes one row per turn pays for 40 rejections. Validate every row before running any of them, and return all failures at once, each with its row index and reason. Default to all-or-nothing, and offer an explicit `partial: true` for callers who want the valid rows to go ahead.
 - Pulls against H-05 Align with Interface Priors. Models write what they have seen most often. Naive ISO timestamps and US-style dates are common in training data, so a strict tool rejects some of the agent's most natural first attempts and adds turns. Accept every format that is unambiguous, including `Z`, numeric offsets and a separate `time_zone` field. Reject only what is ambiguous, and put one valid example in the parameter description, so the first attempt is usually right.
 - Works with H-11 Errors as Steering Prompts. This heuristic decides when the tool says no: early, inside the call. Errors as Steering Prompts decides what the no says: the rule, the observed state and the next valid call. Together they turn a mistake into a one-turn detour. The agent is stopped before anything depends on the error, and the rejection hands it the corrected call.
+- Pulls against H-09 Executable, Just-in-Time Micro-Docs. This heuristic says to accept a shape that has only one reading. Executable Micro-Docs says to reject legacy argument shapes, because an old shape that still succeeds is a trap for an agent copying a stale example. Ask what the shape means. Reject a legacy shape whose meaning changed, such as an old field that still runs but now does something else. Read a shape that is only misplaced and has one meaning, run it, and say how it was read.
 
 Model size shifts where the help lands. A larger model may add the offset unprompted most of the time, and a smaller one may not. The boundary catches both, which is why the fix belongs in the tool and not in the prompt.
 

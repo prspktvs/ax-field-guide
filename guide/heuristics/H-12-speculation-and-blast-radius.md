@@ -145,6 +145,10 @@ Older tools got here first. `terraform plan` before `terraform apply`, `kubectl 
 
 The other lever is reversibility itself. A delete that moves the volume to a seven-day recycle bin has a much smaller blast radius than one that destroys it. Make actions undoable where you can, and many gates stop being necessary at all.
 
+Two habits keep the preview aimed at the risk. First, dry-run only the write steps. A script that only reads needs no dry run, and a script that mixes reads and writes shouldn't run its reads twice to preview its writes. A Research diary audit found a gateway that dry-ran every script whenever a destructive tool existed on the server, so a task that needed 90 upstream calls made 180.
+
+Second, state a rule for ambiguous requests. A read may assume, as long as the answer says what it assumed. A write must ask first, because an assumption baked into a write leaves the building with it. Treat this one as working practice, not a tested result. It costs one sentence in the server instructions.
+
 ## In MCP terms
 
 The four annotations in the `delete_volume` definition above are the _whole_ vocabulary MCP has for blast radius. A few details decide whether they actually help the approver.
@@ -189,16 +193,17 @@ Run these against every tool that can change state. Each check takes a minute or
 - [ ] Write the consequence into the description of every destructive tool: what it removes, and whether it can be undone. Check: Read the description out of context. Someone who has never seen the tool should know it is permanent.
 - [ ] Give every destructive tool a dry-run that names everything the real call would change and reports whether it is reversible. Check: Call it with `dry_run=true` on a test resource. Nothing should change, and the response should name the affected resources, their dependencies, and `reversible: true` or `false`.
 - [ ] Require the real destructive call to reference a recent dry-run, for example with a short-lived confirm token. Check: Call the destructive tool without a token, then with an expired one. Both should be refused with a message that says to run the dry-run first.
-- [ ] Remove human approval from read-only tools. Check: Run a session that only reads. It should finish without a single approval prompt.
+- [ ] Remove human approval and dry runs from read-only tools and steps. Check: Run a session that only reads. It should finish without a single approval prompt or dry run. Then run a script that mixes reads and writes: each upstream read should happen once.
 - [ ] Show the dry-run result in the approval prompt for destructive calls. Check: Trigger an approval for a delete. The prompt should show what would be lost and whether it can be undone, not just the tool name and raw arguments.
 - [ ] Prefer reversible versions of destructive actions where possible: soft delete, recycle bin, automatic snapshot. Check: Delete a test resource, then try to restore it within the retention window. If restore works, consider relaxing the gate.
+- [ ] State the ambiguity rule where the agent reads it: reads may assume but must say what they assumed, and writes must ask first. Check: Give the agent an ambiguous read, then an ambiguous write. The read's answer should name its assumption, and no write call should run before the agent asks.
 
 ## When laws collide
 
 Declaring risk and adding previews changes how many calls a task takes and what each one returns, so it pulls against some laws and strengthens others.
 
 - Pulls against H-08 Compositional Accelerators. Compositional Accelerators says to batch work on the computer's side: one `delete_volumes(ids=[…])` call instead of 23 deletes. A batch delete also multiplies the blast radius of a single approval by 23. Batch freely for reads and reversible writes. For destructive batches, the dry-run must list every item with its own risk flags, and the confirm token should cover exactly that list. The human approves one batch, but sees each item that would go.
-- Pulls against H-03 Token Hygiene & High Observation Yield. Token Hygiene asks every response to carry only what helps the next decision. A dry-run adds a full round trip and a preview payload to every destructive action. Keep previews compact: affected resources, dependencies, reversibility and the token, nothing else. Skip the dry-run step for actions that are both reversible and cheap, where the undo is the preview.
+- Pulls against H-03 Token Hygiene & High Observation Yield. Token Hygiene asks every response to carry only what helps the next decision. A dry-run adds a full round trip and a preview payload to every destructive action. Keep previews compact: affected resources, dependencies, reversibility and the token, nothing else. Dry-run only the write steps: a read-only script needs no dry run, and a mixed script should not re-run its reads. Skip the dry-run step for actions that are both reversible and cheap, where the undo is the preview.
 - Works with H-10 Poka-Yoke Boundaries. Poka-Yoke Boundaries rejects bad calls inside the tool before they run. A required confirm token is exactly that: a delete without a fresh preview is a malformed call. The tool itself enforces the safe sequence, so safety doesn't depend on the agent remembering a rule or the human reading carefully. The gate becomes structural instead of procedural.
 
 Model size shifts the balance a little. A strong model may run a describe call before a delete on its own initiative, but only if the read returns the facts that matter. A smaller model is more likely to take "unattached and old" at face value. Default-on dry-runs protect both, and that is the point of fixing the tool instead of the prompt.

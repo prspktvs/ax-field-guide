@@ -4,8 +4,8 @@ AI agents now use your product through its tools, APIs and MCP servers. They don
 interface confuses them, they guess, and the guess becomes a duplicate ticket, a second refund or a deploy to the
 wrong environment.
 
-This guide is about designing for that user: **15 heuristics**, each traced to the usability rule it grew from,
-and a **55-term lexicon** for what happens inside an agent session. Every heuristic comes with the fix, the
+This guide is about designing for that user: **16 heuristics**, each traced to the usability rule it grew from,
+and a **63-term lexicon** for what happens inside an agent session. Every heuristic comes with the fix, the
 signals to look for in your traces, a review checklist, and how it maps to the MCP spec.
 
 Read it on the web at **[spektiv.io/field-guide](https://spektiv.io/field-guide)**, or in this repo as Markdown.
@@ -35,7 +35,7 @@ claude mcp add --transport http ax-field-guide https://spektiv.io/mcp/field-guid
 ```
 
 Tools: `ax_overview`, `ax_search`, `ax_get` (depth card, summary or full) and `ax_traverse`, all read-only,
-plus `submit_feedback` to send a note to the authors. Entries have short handles: H-01 to H-15, L-01 to L-55. The
+plus `submit_feedback` to send a note to the authors. Entries have short handles: H-01 to H-16, L-01 to L-63. The
 server also offers the review skill over the MCP Skills extension, at `skill://ax-tool-design/SKILL.md`.
 In hosts that support MCP Apps (Claude, VS Code Copilot and others), `ax_get` opens an interactive viewer:
 the entry's emblem and law, a review checklist you can tick and copy as Markdown, and its trade-offs.
@@ -45,7 +45,7 @@ usage log of the method, tool name, entry handle (e.g. H-02), client software na
 search text, IP addresses or any other argument.
 The skill runs locally and sends nothing. Privacy policy: https://spektiv.io/privacy
 
-## The 15 heuristics
+## The 16 heuristics
 
 ### Perception & State
 
@@ -65,6 +65,7 @@ The skill runs locally and sends nothing. Privacy policy: https://spektiv.io/pri
 | [H-07](guide/heuristics/H-07-local-handles-progressive-disclosure.md) | [Local Handles & Progressive Disclosure](https://spektiv.io/field-guide/heuristics/local-handles-progressive-disclosure) | Shrink Inference Distance with short, copy-safe local references, and lazy-load specialized tools and context on demand instead of dumping catalogs upfront. |
 | [H-08](guide/heuristics/H-08-compositional-accelerators.md) | [Compositional Accelerators](https://spektiv.io/field-guide/heuristics/compositional-accelerators) | Lower Semantic Impedance by letting agents filter, batch and compute on the computer's side of the boundary instead of through chatty turn loops. |
 | [H-09](guide/heuristics/H-09-jit-micro-docs.md) | [Executable, Just-in-Time Micro-Docs](https://spektiv.io/field-guide/heuristics/jit-micro-docs) | Design onboarding into the critical path with ultra-concise inline canonical examples and pull-based deep playbooks. |
+| [H-16](guide/heuristics/H-16-calibrated-discovery.md) | [Calibrated Discovery](https://spektiv.io/field-guide/heuristics/calibrated-discovery) | Let agents search for each operation separately, and say how well each result fits, including when nothing does, so they stop hunting for tools that don't exist. |
 
 ### Safety, Boundaries & Recovery
 
@@ -83,7 +84,7 @@ The skill runs locally and sends nothing. Privacy policy: https://spektiv.io/pri
 | [H-15](guide/heuristics/H-15-temporal-proprioception.md) | [Temporal Proprioception & Verification Gates](https://spektiv.io/field-guide/heuristics/temporal-proprioception) | Give agents a sense of elapsed turns, budget and repeated loops, and enforce explicit verification gates against both Thrash Traps and Silent Corner-Cutting. |
 
 The [lexicon](guide/lexicon/) names what these heuristics fight: [token gravity](https://spektiv.io/field-guide/lexicon/token-gravity),
-[grounding debt](https://spektiv.io/field-guide/lexicon/grounding-debt), [handoff loss](https://spektiv.io/field-guide/lexicon/handoff-loss) and 52 more.
+[grounding debt](https://spektiv.io/field-guide/lexicon/grounding-debt), [handoff loss](https://spektiv.io/field-guide/lexicon/handoff-loss) and 60 more.
 
 ## In this repo
 

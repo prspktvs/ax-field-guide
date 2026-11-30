@@ -117,6 +117,8 @@ The write rows deserve a second look. Quiet successes are the mirror image of em
 
 Old tools sometimes got this right. By convention, `grep` exits with 1 when nothing matched and 2 when something went wrong, so a script can tell "no matching lines" from "no such file." That is the whole heuristic in one exit code: an empty result and a broken search must _never_ look alike.
 
+Ranked search hides the empty result in plain sight. A search that ranks by relevance almost never returns zero, because a ranking always has a top hit. Ask a payments catalog for a weather tool and it returns eight payments tools, so a hint written for zero hits _never fires_, and the agent reads each list as a near miss worth one more try. A weak match is a null observation too, and it needs a calibrated flag that says no result fits well, even though results exist. The Guide calls that flag a weak-match signal. In a Research diary test of tool search, adding one cut searches per task from 1.44 to 0.95, all of the savings on tasks no tool could do. H-16 Calibrated Discovery covers how to calibrate the flag and what else a search should say back.
+
 ## In MCP terms
 
 The MCP spec already follows this law once. For resources, servers "MUST NOT return an empty `contents` array for a non-existent resource," because "an empty array is ambiguous." Tool results get no such rule, so `search_refunds` has to bring its _own_.
@@ -160,7 +162,7 @@ Run these against every tool that reads or writes data. Each check takes one or 
 - [ ] Return an explicit match count on every search or list response, including when it is zero. Check: Call the tool with a query that cannot match. The response should contain a count such as `matches: 0`, not a bare `[]` or empty string.
 - [ ] Echo the effective scope: every filter the tool applied, including defaults the caller did not set. Check: Call the tool with only its required arguments. Every default in the implementation (date window, status, project, page size) should appear in the response.
 - [ ] Make a failed search look different from an empty one. Check: In a test environment, force the backend to fail (bad credentials or a timeout). The response must report an error status and a reason, never a successful empty result.
-- [ ] When nothing matches, point to where the answer might be: matches excluded by scope, the nearest match, or the exact call that widens the search. Check: Create a record just outside the default scope, then search for it with defaults. The response should mention the excluded match or give a call that finds it.
+- [ ] When nothing matches, or nothing matches well, say so and point to where the answer might be: matches excluded by scope, the nearest match, or the exact call that widens the search. Check: Create a record just outside the default scope, then search for it with defaults. The response should mention the excluded match or give a call that finds it. On ranked search, send a query nothing fits: the list may be full, but the response should flag the match as weak and name the next move.
 - [ ] Make every write report its post-state: how many records changed, and their new values or IDs. Check: Update a record using an ID that does not exist. The response should say zero records changed or name the missing ID, never a bare success.
 - [ ] Use the same response shape for zero results as for many. Check: Compare the responses for a query with zero hits and one with several. They should have the same top-level keys, with only the counts and data differing.
 
@@ -176,7 +178,7 @@ Model size changes how the failure looks. A more capable model may doubt a bare 
 
 ## Terms from this page
 
-Terms: Null Observations, Gulf of Interpretation, Grounding Debt, Thrash & Loop Traps, Token Scent
+Terms: Null Observations, Gulf of Interpretation, Grounding Debt, Thrash & Loop Traps, Token Scent, Weak-Match Signal
 
 ---
 

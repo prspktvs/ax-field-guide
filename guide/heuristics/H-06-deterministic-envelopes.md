@@ -113,6 +113,20 @@ Pin 4 covers data cut short inside one response: a list capped at 100, a call no
 
 About 26 extra tokens buy back 187 missing contacts from one account. They also remove the pagination footnote from the tool description.
 
+The marker has to hold in _every_ layer, not only in the tool. A gateway, a response-size budget or an SDK paging helper can cut a list on its way to the agent, and the tool's honest envelope arrives with a hole in it. A limit anywhere in that chain that cuts results without saying so is a silent cap.
+
+A Research diary audit of one MCP gateway found 12 caps between the API and the agent, and 5 of them were silent, shortly after a redesign against this Guide. In the worst, `get_topups(limit=100)` returned 5 of 20 top-ups to fit an 8 KB budget. The upstream's own `has_more: false` and `total_count: 20` passed through untouched, beside a gateway `page` that said `has_more: true`. Agents paged the same short list again and again, in some attempts until their call budget ran out.
+
+The audit ends in three rules:
+
+- **The caller's `limit` wins**, up to a stated size budget. If a cap still overrides it, the response says so.
+
+- **Bulky fields go before items.** To fit the budget, drop the largest nested fields from every item, keep every item, and name the dropped fields in `truncated`.
+
+- **Nothing contradicts what is shown.** A cut list never forwards an upstream `has_more: false` or a total that hides the cut.
+
+The first two shipped as one fix, tested inside a bundle of four changes, where list-then-filter tasks rose from 0.72 to 0.94 success. The bundle ran together, so the fix's own share isn't separated.
+
 ### Pick conventions the model already knows
 
 When you choose the single convention, don't invent one. Models have read a great many public APIs, and some shapes are already familiar: snake_case keys, `next_cursor`, `has_more`, ISO 8601 timestamps, `<entity>_id`. How fluently a model knows a convention from its training data is its interface prior. A convention with a strong prior is guessed correctly before the agent reads a word of documentation. H-05 Align with Interface Priors covers how to choose them. This heuristic adds one demand: once chosen, use them everywhere.
@@ -188,7 +202,8 @@ Run these across the whole tool surface, not one tool at a time: uniformity is a
 - [ ] Give every tool the same response envelope: the same top-level keys, in the same order, for success, empty results and errors. Check: Call three different tools once each, including one call that fails. Compare the top-level key sets; they should be identical.
 - [ ] Use one pagination contract on every list tool: `page.has_more`, `page.next_cursor`, and an input parameter named `cursor`. Check: On each list tool, request a page smaller than the data set, then pass `next_cursor` back as `cursor` until `has_more` is false. Every tool should work with the same loop and no tool-specific code.
 - [ ] Always state whether more data exists. Never let a missing key mean "done." Check: Query a list tool where the result exactly fills one page. The response must say `has_more: false` (or `true`) explicitly.
-- [ ] Mark every truncation in the same field, saying what was cut and how to get the rest. Check: Request a record with a field longer than the tool's limit, and a list longer than its cap. Both responses should carry a non-null `truncated` value with a follow-up call.
+- [ ] Mark every cut in the same field, in every layer between the source and the agent (tool, gateway, overlay, SDK helpers), saying what was cut and how to get the rest. Never pass on upstream metadata that contradicts what is shown. Check: List every cap in the pipeline with what the agent sees when it applies. Each should set a non-null `truncated` with a follow-up call, and no cut list should carry `has_more: false` or a total that hides the cut.
+- [ ] Honor the caller's explicit `limit` up to a stated size budget. To fit the budget, drop bulky fields before items and name them, and say when a cap overrode the limit. Check: Call a list tool with `limit: 100` on 20 oversized items. It should return all 20, a `truncated.fields` list and one call for the dropped fields. Then exceed the item cap: the response should say the cap overrode the limit.
 - [ ] Give each entity one ID key everywhere, in outputs and inputs. Check: Search all tool schemas for the entity name (`contact`, `account`). Every ID key should match `<entity>_id` or `<entity>_ids`, with no camelCase or bare `id` variants.
 - [ ] Use one casing convention and one timestamp format across all tools. Check: Run a lint over every input and output schema that flags camelCase keys and non-ISO 8601 date values. It should report zero findings.
 - [ ] Enforce the envelope in code, not in a style guide. Check: Look for a shared response type or wrapper that every tool returns through. Adding a tool that skips it should fail a test or a CI check.
@@ -205,7 +220,7 @@ Model size changes how the failure shows up. A larger model is more likely to no
 
 ## Terms from this page
 
-Terms: Schema Affordances, The Perpetual Novice, Gulf of Invocation, The Teaching Cost Law, Interface Prior
+Terms: Schema Affordances, The Perpetual Novice, Gulf of Invocation, The Teaching Cost Law, Silent Cap, Interface Prior
 
 ---
 

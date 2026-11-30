@@ -34,6 +34,8 @@ That split has a name in systems design. _Policy_ decides what should happen, an
 
 **Wrong answers that look right.** Large context loads end in compaction, where the harness summarizes old turns to make room, and summaries drop things. Arithmetic over dozens of values held in context is a job language models do unreliably. Either failure produces a clean, plausible number with no error attached. That is _worse_ than a crash, because a crash gets investigated.
 
+The arithmetic fails even when every number the agent fetched is right. A wrong total or count from a model adding up data in its own context is an in-context aggregation error. In a Research diary test on mock payment and code-hosting APIs, an agent that paged through the data and did the sums itself was right in 8 of 8 attempts at 20 items and 4 of 8 at 200. Each wrong answer that was rechecked came from correct pages and a bad sum. The same model, writing a short script that summed in a sandbox, was right in 71 of 72 attempts at a flat cost.
+
 **Quiet shortcuts.** A model that notices it is burning its budget may decide, on its own, to sample 30 customers and extrapolate, or to use list prices instead of fetching invoices. If it does that without saying so, the Guide calls it silent corner-cutting: lowering the standard of the work while still reporting success. Chatty interfaces invite it, because they make doing the job properly expensive.
 
 **Supervision and trust.** After one wrong number reaches the board, someone has to re-check every figure the agent produces. The analyst who now verifies each answer by hand is the real cost of the missing filter parameter. For leaders, the lesson is that the agent did _not_ fail at reasoning. It was handed a spoon and asked to empty a pool.
@@ -127,6 +129,10 @@ Every domain has its own version of the 200-call loop. Here are the common shape
 
 Two shortcuts deserve a word. A read-only SQL or code-execution tool is the most general accelerator there is: the agent writes the whole pipeline in one call. It works well where models already know the language, and it needs the guardrails discussed under tensions below. And batching writes is a different decision from batching reads. Fetching 40 users in one call is harmless. Updating 40 in one call deserves a dry run first.
 
+One more accelerator works across tools instead of inside one. An agent often knows its next few reads before it makes them: four coupons to check, or a list plus a record whose ID it already has. One call that carries several independent calls, of any tools, and returns a result or an error for each, is a batch envelope. A missing coupon fails on its own line, and the other three still come back. In a Research diary test of four interface changes, two models used a batch envelope without being told to, and on tasks built from independent reads, calls per task fell from 3.42 to 2.17. Those per-change figures sit inside the bundle, so they have no confidence interval of their own.
+
+The bundle as a whole makes the case for counting calls. The number of tool calls an agent issues per task, with a batch counted as one, is its trip count. Across the bundle, success rose from 0.70 to 0.83 and the trip count fell by 0.63 per task, while tokens per attempt _didn't move_. Rank an accelerator by the trips it saves first, and by the tokens second.
+
 ## In MCP terms
 
 If `query_customers` lives in an MCP server, each `tools/call` runs it once, with one set of arguments. The protocol has no batch, query or compute primitive underneath, so the filter, the projection and the sum all have to be _arguments_ you design.
@@ -168,10 +174,10 @@ Every one of those calls succeeded. To find the same pattern in your own logs, l
 
 Run these against every tool that returns collections or is used inside a loop. Each check takes a call or two, and the list pastes straight into a pull request template for new tools.
 
-- [ ] Accept filters on every field the agent is expected to reason about, including date and number ranges. Check: Pick a realistic question for the tool, such as "items changed in the last week." Answer it with one call. If you need a second call only to discard results, a filter is missing.
-- [ ] Let the caller choose which fields come back. Check: Call the tool asking for two fields. The response should contain those fields plus the identifiers, and its size should drop accordingly.
-- [ ] Offer a batch form for every single-record read: one call, many IDs. Check: Fetch ten records in one call, including one ID that does not exist. You should get nine records and an explicit `not_found` entry for the tenth.
-- [ ] Compute counts, sums and groupings on the server and return them as fields. Check: Ask for a total and compare it with the same total from your database or warehouse. They should match exactly, with no arithmetic left to the agent.
+- [ ] Accept filters on every field the agent is expected to reason about, including date and number ranges, and report how many items matched out of how many were scanned. Check: Pick a realistic question for the tool, such as "items changed in the last week." Answer it with one call that reports `matched` and `scanned` counts. If you need a second call only to discard results, a filter is missing.
+- [ ] Let the caller choose which fields come back, and name any requested field that matched nothing. Check: Call the tool asking for two fields. The response should contain those fields plus the identifiers, and its size should drop accordingly. Then ask for a field the items don't have: the response should name it, never return a list of empty objects.
+- [ ] Offer a batch form for every single-record read, and one batch envelope that runs several independent calls, of any tools, in one trip, with a result or error per item. Check: Fetch ten records in one call, including one ID that does not exist: you should get nine records and an explicit `not_found` for the tenth. Then batch reads from two different tools, one with a missing ID. You should get one `ok` and one `not_found`, in order.
+- [ ] Keep aggregation out of the model's context: compute counts, sums and groupings on the server or in a sandboxed script, and return them as fields. Check: Ask for a total and compare it with the same total from your database or warehouse. They should match exactly. Then run the same aggregation at 20, 100 and 200 items: success and cost should stay flat.
 - [ ] Cap result size and say so whenever the cap applies. Check: Run a query that matches more rows than the cap. The response should report the total, the number returned, `truncated: true`, and how to fetch the rest.
 - [ ] Keep composed tools read-only, or give batch writes a dry run. Check: Call a batch write with `dry_run=true`. It should report how many records would change and show a sample, without changing anything.
 
@@ -181,13 +187,13 @@ Giving the agent more power per call makes each call harder to check, so this he
 
 - Pulls against H-10 Poka-Yoke Boundaries. Poka-Yoke Boundaries wants every argument validated before the tool runs. A free-form SQL string or script is the most powerful accelerator and the hardest thing to validate: a typo in a join condition still runs and still returns a confident number. Prefer a structured query grammar (named fields, typed ranges, an enum of aggregations) that the tool can validate synchronously and reject with a precise error. Offer raw SQL only on read-only replicas, with a timeout and a row cap, and echo the parsed query back so the agent can check what actually ran.
 - Pulls against H-12 Cheap Speculation & Declared Blast Radius. Batching is pure gain for reads. For writes it multiplies the blast radius: `update_customers(where={status: "churned"}, …)` with a wrong filter changes 140 records in one turn instead of one. Batch reads freely. Give every batch write a dry run that returns the match count and a sample, declare it as destructive in the tool annotations, and require an explicit confirmation when the count crosses a threshold. Speed for reads, deliberate friction for writes.
-- Works with H-03 Token Hygiene & High Observation Yield. Token Hygiene asks each response to carry only what helps the next decision. Server-side filtering, projection and aggregation are the most direct way to do that: the irrelevant rows and fields never leave the database. Fewer calls and smaller responses compound. The agent reads less on each turn and also has fewer turns in which to re-read everything, so the context stays small enough that compaction never has to guess.
+- Works with H-03 Token Hygiene & High Observation Yield. Token Hygiene asks each response to carry only what helps the next decision. Server-side filtering, projection and aggregation are the most direct way to do that: the irrelevant rows and fields never leave the database. The two part ways only when a trim forces a trip, such as a summary the agent has to call back to expand. Count trips first, then tokens. A change that saves tokens but adds calls per task is a regression, and a batch counts as one call. In that order, fewer calls and smaller responses compound: the agent reads less on each turn and has fewer turns in which to re-read everything, so compaction never has to guess.
 
 Model size shifts where the line sits. A capable model can write a correct SQL query and benefits most from a general accelerator. A smaller, faster model does better with a few well-named filter parameters and a fixed set of aggregations. Both do worse with 200 calls, which is the point of fixing the interface instead of the prompt.
 
 ## Terms from this page
 
-Terms: Round-Trip Tax, Semantic Impedance, Policy vs. Mechanism, Context Load, Silent Corner-Cutting
+Terms: Round-Trip Tax, Semantic Impedance, Policy vs. Mechanism, Context Load, In-Context Aggregation Error, Silent Corner-Cutting, Batch Envelope, Trip Count
 
 ---
 

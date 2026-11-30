@@ -1,11 +1,11 @@
 ---
 name: ax-tool-design
-description: Design or review interfaces that AI agents use (MCP servers and tools, function-calling schemas, agent-facing CLIs and APIs, tool responses and error payloads) against the AX Field Guide's 15 heuristics. Use when building or changing an MCP tool, writing a tool schema or response format, or auditing an agent's tool surface.
+description: Design or review interfaces that AI agents use (MCP servers and tools, function-calling schemas, agent-facing CLIs and APIs, tool responses and error payloads) against the AX Field Guide's 16 heuristics. Use when building or changing an MCP tool, writing a tool schema or response format, or auditing an agent's tool surface.
 ---
 
 # Designing tools for agents (AX review)
 
-The AX Field Guide (spektiv.io/field-guide) defines 15 heuristics for interfaces whose user is an AI agent.
+The AX Field Guide (spektiv.io/field-guide) defines 16 heuristics for interfaces whose user is an AI agent.
 This skill turns them into a working method. The full checklists, generated from the articles, are in
 [checklists.md](checklists.md): read it before designing or reviewing. Each heuristic links to its article
 for the reasoning, examples and trade-offs.
@@ -29,6 +29,7 @@ for the reasoning, examples and trade-offs.
 | H-13 | Explicit Trust Boundaries | Is untrusted content marked as data, separate from instructions? |
 | H-14 | Memory Metabolism | Can the agent shed debris: compact summaries, handles instead of dumps? |
 | H-15 | Temporal Proprioception | Does the agent see counts, budgets and repeats, and must evidence back "done"? |
+| H-16 | Calibrated Discovery | Can the agent search per operation, and does search say when nothing fits well? |
 
 ## Method
 

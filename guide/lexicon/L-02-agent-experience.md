@@ -32,7 +32,7 @@ Most agent failures that look like "the model got confused" trace back to an int
 
 ## What to do about it
 
-The 15 heuristics in this Guide are AX in practice. Two good places to start: H-02 Affirmative Null Observations, because empty and silent results are where agents most often draw confident wrong conclusions, and H-11 Errors as Steering Prompts, because an error that names the next valid call turns a dead end into one extra turn.
+The 16 heuristics in this Guide are AX in practice. Two good places to start: H-02 Affirmative Null Observations, because empty and silent results are where agents most often draw confident wrong conclusions, and H-11 Errors as Steering Prompts, because an error that names the next valid call turns a dead end into one extra turn.
 
 ## Related
 

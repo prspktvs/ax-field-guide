@@ -1,8 +1,8 @@
 {
   "name": "ax-field-guide",
   "displayName": "AX Field Guide",
-  "version": "1.0.0",
-  "description": "Design and review tools, APIs and MCP servers for AI agents against the AX Field Guide's 15 heuristics. Adds the ax-tool-design skill and the read-only Field Guide MCP server.",
+  "version": "1.1.0",
+  "description": "Design and review tools, APIs and MCP servers for AI agents against the AX Field Guide's 16 heuristics. Adds the ax-tool-design skill and the read-only Field Guide MCP server.",
   "author": {
     "name": "Spektiv",
     "url": "https://spektiv.io"
