@@ -10,7 +10,7 @@ This skill turns them into a working method. The full checklists, generated from
 [checklists.md](checklists.md): read it before designing or reviewing. Each heuristic links to its article
 for the reasoning, examples and trade-offs.
 
-## The 15 laws in one screen
+## The 16 laws in one screen
 
 | | Law | Ask of every tool |
 |---|---|---|
