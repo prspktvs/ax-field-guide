@@ -38,6 +38,8 @@ The 16 heuristics in this Guide are AX in practice. Two good places to start: H-
 
 Agentic experience is the human side: what a person experiences when they delegate to an agent product, which AX makes possible but doesn't cover. Supervisory UX is the part of that human side where a person monitors, steers and audits the agent. The Triad ties all three together and explains why improving one side can quietly hurt another.
 
+For a longer introduction, with AX's lineage, research methods and ethics, read An introduction to Agent Experience. The values behind the practice are in The Agent Experience Manifesto.
+
 ---
 
 "Designing for Agents — The AX Field Guide" by Spektiv, https://spektiv.io/field-guide, licensed under CC BY 4.0. Read it on the web: https://spektiv.io/field-guide/lexicon/agent-experience

@@ -34,14 +34,24 @@ Then ask your agent to review a tool, e.g. *"Review the tools in src/mcp/ with t
 claude mcp add --transport http ax-field-guide https://spektiv.io/mcp/field-guide
 ```
 
-Tools: `ax_overview`, `ax_search`, `ax_get` (depth card, summary or full) and `ax_traverse`, all read-only,
-plus `submit_feedback` to send a note to the authors. Entries have short handles: H-01 to H-16, L-01 to L-63. The
-server also offers the review skill over the MCP Skills extension, at `skill://ax-tool-design/SKILL.md`.
+Tools: `ax_overview`, `ax_search`, `ax_get` (depth card, summary or full), `ax_traverse` and
+`arf_self_check`, all read-only, plus `submit_feedback` to send a note to the authors. Entries have short handles:
+H-01 to H-16, L-01 to L-63. The server also offers the review skill over the MCP Skills extension, at
+`skill://ax-tool-design/SKILL.md`.
+
 In hosts that support MCP Apps (Claude, VS Code Copilot and others), `ax_get` opens an interactive viewer:
 the entry's emblem and law, a review checklist you can tick and copy as Markdown, and its trade-offs.
 
-**What the MCP server receives:** your agent's tool calls (the entry it asks for, its search text, or feedback you choose to send, which goes to the authors as a chat message). It keeps a
-usage log of the method, tool name, entry handle (e.g. H-02), client software name and latency. It never logs
+The same server serves the **[Agent Reliability Framework (ARF) v1](https://spektiv.io/reliability)**, also CC BY 4.0:
+40 controls that make AI agents reliable, in 6 areas (tool replies, permissions, result checks, time and cost limits, testing, human oversight),
+with 23 warning signs, 22 metrics, 102 cited references and 36 public cases. Each area is rated at one of four
+levels, from hoped to measured. Handles: ARF, AR-1 to AR-6 (areas), AR-1.1 to AR-6.6 (controls). `ax_search` searches the Field Guide and
+ARF together by default. `arf_self_check` runs the framework's 30-question [Self-check](https://spektiv.io/reliability/check) from answers the
+person gives the agent, and returns each area's level, the weakest area and the next controls. It stores nothing.
+This repo holds the Field Guide only. The framework is on the web and in [llms-full.txt](https://spektiv.io/llms-full.txt).
+
+**What the MCP server receives:** your agent's tool calls (the entry it asks for, its search text, Self-check answers, or feedback you choose to send, which goes to the authors as a chat message). It keeps a
+usage log of the method, tool name, entry handle (e.g. H-02 or AR-2.3), client software name and latency. It never logs
 search text, IP addresses or any other argument.
 The skill runs locally and sends nothing. Privacy policy: https://spektiv.io/privacy
 
